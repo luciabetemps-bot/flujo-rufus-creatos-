@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo End to End — Creators Rufus</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f9f8f4; color: #2c2c2a; padding: 2rem 1rem; }
+h1 { font-size: 18px; font-weight: 500; margin-bottom: .25rem; }
+.subtitle { font-size: 13px; color: #5f5e5a; margin-bottom: 1.5rem; }
+.wrap { max-width: 900px; margin: 0 auto; }
+.header { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.scenario-btn {
+  padding: 6px 14px; border-radius: 20px; border: 0.5px solid #b4b2a9;
+  background: #f1efe8; color: #5f5e5a;
+  font-size: 12px; cursor: pointer; transition: all .15s; font-family: inherit;
+}
+.scenario-btn.active { border-color: transparent; color: #fff; font-weight: 500; }
+.scenario-btn.active.s0 { background: #7F77DD; }
+.scenario-btn.active.s1 { background: #1D9E75; }
+.scenario-btn.active.s2 { background: #D85A30; }
+.scenario-btn.active.s3 { background: #D4537E; }
+.timeline { position: relative; }
+.phase-label { font-size: 11px; font-weight: 500; color: #888780; text-transform: uppercase; letter-spacing: .06em; margin: 1.5rem 0 .5rem; }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+.step {
+  border-radius: 10px; border: 0.5px solid #b4b2a9;
+  background: #fff;
+  padding: 8px 10px; min-width: 120px; max-width: 160px; cursor: pointer;
+  transition: border-color .15s;
+}
+.step:hover { border-color: #5f5e5a; }
+.step.active { border-width: 1.5px; }
+.step.active.purple { border-color: #7F77DD; }
+.step.active.teal { border-color: #1D9E75; }
+.step.active.coral { border-color: #D85A30; }
+.step.active.pink { border-color: #D4537E; }
+.step-name { font-size: 13px; font-weight: 500; color: #2c2c2a; line-height: 1.3; }
+.step-owner { font-size: 11px; margin-top: 3px; border-radius: 4px; display: inline-block; padding: 1px 6px; }
+.ow-dc { background: #EEEDFE; color: #3C3489; }
+.ow-cpm { background: #E1F5EE; color: #085041; }
+.ow-cs { background: #FBEAF0; color: #72243E; }
+.ow-tc { background: #FAEEDA; color: #633806; }
+.ow-tcpm { background: #E6F1FB; color: #0C447C; }
+.ow-media { background: #EAF3DE; color: #3B6D11; }
+.ow-cliente { background: #F1EFE8; color: #444441; }
+.ow-editor { background: #FCEBEB; color: #791F1F; }
+.arrow { color: #888780; font-size: 18px; align-self: center; flex-shrink: 0; }
+.detail-panel {
+  margin-top: 1rem; padding: 1rem 1.25rem; border-radius: 12px;
+  border: 0.5px solid #d3d1c7;
+  background: #f1efe8;
+  display: none;
+}
+.detail-panel.show { display: block; }
+.dp-title { font-size: 14px; font-weight: 500; color: #2c2c2a; margin-bottom: .5rem; }
+.dp-body { font-size: 13px; color: #5f5e5a; line-height: 1.6; }
+.dp-body strong { color: #2c2c2a; font-weight: 500; }
+.dp-body a { color: #185FA5; text-decoration: none; }
+.dp-body a:hover { text-decoration: underline; }
+.dp-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: .75rem; }
+.dp-tag { font-size: 11px; border-radius: 4px; padding: 2px 8px; }
+.branch { display: flex; gap: 4px; align-items: center; background: #f1efe8; border-radius: 8px; padding: 4px 10px; font-size: 12px; color: #5f5e5a; border: 0.5px dashed #b4b2a9; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1rem; border-top: 0.5px solid #d3d1c7; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #5f5e5a; }
+.leg-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+@media (prefers-color-scheme: dark) {
+  body { background: #1a1a18; color: #c2c0b6; }
+  .step { background: #2c2c2a; border-color: #444441; }
+  .step:hover { border-color: #888780; }
+  .step-name { color: #e8e6de; }
+  .phase-label { color: #5f5e5a; }
+  .detail-panel { background: #222220; border-color: #444441; }
+  .dp-title { color: #e8e6de; }
+  .dp-body { color: #888780; }
+  .dp-body strong { color: #c2c0b6; }
+  .branch { background: #222220; border-color: #444441; color: #888780; }
+  .legend { border-top-color: #444441; }
+  .scenario-btn { background: #2c2c2a; border-color: #444441; color: #888780; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Flujo End to End — Creators Rufus</h1>
+  <p class="subtitle">Seleccioná el escenario para ver el workflow adaptado. Hacé clic en cada paso para ver detalle, equipo y documentos.</p>
+
+  <div class="header">
+    <button class="scenario-btn active s0" onclick="setScenario(0)">Full Creators (orgánico)</button>
+    <button class="scenario-btn s1" onclick="setScenario(1)">Con pauta propia</button>
+    <button class="scenario-btn s2" onclick="setScenario(2)">Cobertura de evento</button>
+    <button class="scenario-btn s3" onclick="setScenario(3)">One Shot (TCPM)</button>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="detail-panel" id="detail-panel">
+    <div class="dp-title" id="dp-title"></div>
+    <div class="dp-body" id="dp-body"></div>
+    <div class="dp-tags" id="dp-tags"></div>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#7F77DD"></div>DC — Dir. de Cuentas</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div>CPM — Creative Project Manager</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#D4537E"></div>CS — Creative Strategist</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#BA7517"></div>TC — Talent Coordinator</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#185FA5"></div>TCPM — Talent Coord. PM</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#3B6D11"></div>Media</div>
+  </div>
+</div>
+
+<script>
+const scenarios = [
+  { name: 'Full Creators (orgánico)', color: 'purple' },
+  { name: 'Con pauta propia', color: 'teal' },
+  { name: 'Cobertura de evento', color: 'coral' },
+  { name: 'One Shot (TCPM)', color: 'pink' },
+];
+
+const phases = [
+  {
+    label: '1. Apertura de cuenta',
+    steps: [
+      { name: 'Sales alert', owners: ['dc'], detail: { title: 'Sales alert', body: 'Cuando se cierra el acuerdo con el cliente, Comercial manda el <strong>sales alert</strong> y se asigna el equipo. DC hace la bajada de presupuesto al CPM y equipo.', docs: [], tags: ['dc'] } },
+      { name: 'Asignación de equipo', owners: ['dc'], detail: { title: 'Asignación de equipo', body: '<strong>Ops</strong> asigna el equipo. En el escenario One Shot, DC y CPM se fusionan en un mismo rol (TCPM absorbe TC + CPM).', docs: [], tags: ['dc'] } },
+      { name: 'Presupuesto inicial', owners: ['dc','cpm'], detail: { title: 'Registro de presupuesto', body: 'Se baja el presupuesto a un <strong>Excel de seguimiento</strong> reflejando el monto inicial disponible y el saldo para entregas futuras.', docs: [{ label: 'Excel presupuesto (referencia ad-hoc)', url: 'https://docs.google.com/spreadsheets/d/1mqQ-y9QDqtbiAlD6erZMRuM0cXH2NTKUxNsS2r_jRTE/edit' }], tags: ['dc','cpm'] } },
+    ]
+  },
+  {
+    label: '2. Brief y kick-off',
+    steps: [
+      { name: 'Meet de brief con cliente', owners: ['dc'], detail: { title: 'Reunión de brief con cliente', body: 'DC coordina una reunión donde se completa <strong>en vivo</strong> el brief template. Se registra: objetivo, mensajes clave, plataformas, cantidad de creadores, territorio, producto, fechas y restricciones.<br><br>→ Al finalizar se envía a cliente para que complete la info faltante.<br>→ Si es cobertura de evento, se usa un <strong>brief diferente</strong>.', docs: [{ label: 'Brief template', url: 'https://docs.google.com/document/d/1iRY1atQQ2KMT6ZC-ECo_DENfZ8SfCyoatLzIUWEv97g/edit' }], tags: ['dc'] } },
+      { name: 'Debrief interno', owners: ['dc','cpm'], detail: { title: 'Debrief y revisión interna', body: 'CPM comparte el brief completo con el equipo interno (CS, TC, Paid si hay pauta). El equipo despeja dudas y confirma que tiene toda la info para comenzar.', docs: [], tags: ['dc','cpm','cs','tc'] } },
+      { name: 'Alineación interna', owners: ['cpm'], detail: { title: 'Alineación interna con CS y TC', body: 'CPM arma el <strong>calendario</strong> y alinea entregables. Reunión de 30 min entre TC y CS para alinear influencers, territorios, refs y lo necesario para presentar.', docs: [], tags: ['cpm','cs','tc'] } },
+    ]
+  },
+  {
+    label: '3. Pre-KO — Estrategia y búsqueda',
+    steps: [
+      { name: 'Research', owners: ['cs'], detail: { title: 'Research del cliente', body: 'CS realiza research del cliente para armar la <strong>estrategia táctica y creativa</strong>. Analiza la marca, competencia, audiencia y objetivos de negocio.', docs: [], tags: ['cs'] } },
+      { name: 'Búsqueda de creadores', owners: ['tc'], detail: { title: 'Búsqueda de creadores', body: 'TC realiza la búsqueda usando:<br>• Base de Notion (perfiles propios)<br>• HypeAuditor (análisis: ER, ponderado, notas, followers)<br>• Agencias de influencers (si aplica)<br><br>Los perfiles se bajan al <strong>KO Deck</strong> para que CS baje big idea o reason why.', docs: [], tags: ['tc'] } },
+      { name: 'Deck (KO Deck)', owners: ['tc','dc'], detail: { title: 'Armado del KO Deck', body: 'TC y CS bajan al deck la <strong>descripción de contenidos del perfil</strong>. Se incluye presupuesto de creadores, costo bajado por DC y proyección orgánica vs performance.<br><br>Herramienta: <strong>Creators Deck</strong>. Etapa: Pre-KO.', docs: [], tags: ['tc','cs','dc'] } },
+      { name: 'Negociación', owners: ['tc'], detail: { title: 'Negociación y contra-oferta', body: 'TC establece la oferta final basándose en el presupuesto y el margen ideal del 10-15%. Si el creador es costoso, se apunta a mayor volumen por menor margen.<br><br>Owner: TC + Dir. de Cuentas.', docs: [], tags: ['tc','dc'] } },
+    ]
+  },
+  {
+    label: '4. KO con cliente',
+    steps: [
+      { name: 'PPT Propuesta', owners: ['dc'], detail: { title: 'Alineación interna — Presentación final', body: 'Se arma la presentación de KO con:<br>a. Concepto creativo<br>b. Deck de creadores y big ideas<br>c. Estrategia de distribución<br>d. Proyección de resultados<br><br>Owner: TC + DC. Nomenclatura: PPT KO.', docs: [], tags: ['tc','dc'] } },
+      { name: 'Envío KO al cliente', owners: ['dc'], detail: { title: 'Envío de KO', body: 'DC envía deck y territorios al cliente para ejecución. Se validan todos los puntos antes de lanzar la campaña.<br><br>⚠️ <em>Registrar quién cuenta cada cosa en la reunión.</em>', docs: [], tags: ['dc'] } },
+      { name: 'Cliente selecciona perfiles', owners: ['cliente'], detail: { title: 'Selección de perfiles por cliente', body: 'El cliente revisa el deck y selecciona los perfiles aprobados. DC gestiona la comunicación.', docs: [], tags: ['dc','cliente'] } },
+    ]
+  },
+  {
+    label: '5. Producción con creadores',
+    steps: [
+      { name: 'Briefs de influencer', owners: ['cs'], detail: { title: 'Armado de briefs por creador', body: 'CS arma el brief individual para cada influencer aprobado. Se incluye big idea o reason why según prioridad del cliente. TC Jr (o TCPM) realiza contratos y arma grupos de WhatsApp.', docs: [], tags: ['cs','tc'] } },
+      { name: 'Reunión con creadores', owners: ['cs','tc'], detail: { title: 'Reunión CS + TC + creador', body: 'TC previo a la reunión comparte el brief. CS presenta 2 opciones de big idea (1 más big, 1 más a tierra). Se valida la idea estrella en conjunto.', docs: [], tags: ['cs','tc'] } },
+      { name: 'Envío de guías', owners: ['cs','tc'], detail: { title: 'Envío y validación de guías', body: 'Se envían las guías ya en formato listo para rodar. Cliente selecciona 1 y se pasa a rodaje. Feedback y elección de big idea gestionado por DC.', docs: [], tags: ['cs','tc','dc'] } },
+    ]
+  },
+  {
+    label: '6. Rodaje y edición',
+    steps: [
+      { name: 'Rodaje (remoto)', owners: ['tc'], detail: { title: 'Rodaje', body: 'El rodaje es <strong>remoto</strong>. La edición queda a cargo del creador. Material recibido por Drive.', docs: [], tags: ['tc'] } },
+      { name: 'RI crudos', owners: ['tc'], detail: { title: 'Revisión interna de crudos', body: 'TC revisa los videos crudos antes de pasar a edición.', docs: [], tags: ['tc'] } },
+      { name: 'Edición', owners: ['editor'], detail: { title: 'Edición (editor freelance)', body: 'Editor freelance realiza la edición. TC revisa la pieza final asegurando brandbook, formatos, nomenclaturas, ortografía y adaptaciones.', docs: [], tags: ['editor','tc'] } },
+      { name: 'RI en Frame', owners: ['tc'], detail: { title: 'Revisión interna en Frame', body: 'TC hace la RI en <strong>Frame.io</strong>. Si hay ajustes de Rufus, se unen a los del cliente para tener <strong>una sola instancia de edición</strong>.', docs: [], tags: ['tc','cpm'] } },
+      { name: 'Ajustes y envío a cliente', owners: ['cpm'], detail: { title: 'Ajustes + envío', body: 'Se envía el video al cliente detallando los ajustes propuestos. Se suman a los del cliente para una única ronda. Si hay regrabación, el proceso vuelve a rodaje.', docs: [], tags: ['cpm','tc','editor'] } },
+      { name: 'Feedback cliente', owners: ['cliente'], detail: { title: 'Feedback del cliente', body: 'El cliente revisa y aprueba. Si no aprueba → regrabación. Si aprueba → publicación.', docs: [], tags: ['cliente','dc'] } },
+    ]
+  },
+  {
+    label: '7. Publicación y cierre',
+    steps: [
+      { name: 'Publicación', owners: ['tc'], detail: { title: 'Publicación del contenido', body: 'Cuando el contenido está aprobado, se coordina la publicación. En caso de haber pauta, se suma la implementación de media.', docs: [], tags: ['tc'] } },
+      { name: 'Métricas y reporte', owners: ['tc','media'], detail: { title: 'Métricas y cierre', body: 'TC solicita métricas al creador para bajarlas al <strong>plan de medios</strong>. Media analiza si las views cumplen el objetivo proyectado.', docs: [], tags: ['tc','media'] } },
+    ]
+  },
+];
+
+const ownerLabels = { dc:'DC', cpm:'CPM', cs:'CS', tc:'TC', tcpm:'TCPM', media:'Media', cliente:'Cliente', editor:'Editor' };
+const ownerClass = { dc:'ow-dc', cpm:'ow-cpm', cs:'ow-cs', tc:'ow-tc', tcpm:'ow-tcpm', media:'ow-media', cliente:'ow-cliente', editor:'ow-editor' };
+
+let currentScenario = 0;
+let openStep = null;
+
+function setScenario(s) {
+  currentScenario = s;
+  document.querySelectorAll('.scenario-btn').forEach((b,i) => {
+    b.classList.toggle('active', i===s);
+  });
+  openStep = null;
+  document.getElementById('detail-panel').classList.remove('show');
+  render();
+}
+
+function getOwners(owners, scenario) {
+  if (scenario === 3) {
+    return owners.map(o => (o === 'cpm' || o === 'tc' || o === 'dc') ? 'tcpm' : o).filter((v,i,a) => a.indexOf(v) === i);
+  }
+  return owners;
+}
+
+function render() {
+  const c = scenarios[currentScenario].color;
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+
+  phases.forEach((phase, pi) => {
+    if (currentScenario === 2 && (pi === 2 || pi === 4)) {
+      const note = document.createElement('div');
+      note.className = 'branch';
+      note.style.margin = '1rem 0 .5rem';
+      note.innerHTML = pi === 2
+        ? '⚡ Escenario cobertura: se omite estrategia extensa — brief de evento directo a selección de creadores'
+        : '⚡ Cobertura: no hay briefs creativos por creador — se coordina directo día del evento';
+      tl.appendChild(note);
+      return;
+    }
+
+    const pl = document.createElement('div');
+    pl.className = 'phase-label';
+    pl.textContent = phase.label;
+    tl.appendChild(pl);
+
+    const row = document.createElement('div');
+    row.className = 'steps';
+
+    phase.steps.forEach((step, si) => {
+      if (si > 0) {
+        const arr = document.createElement('div');
+        arr.className = 'arrow';
+        arr.textContent = '→';
+        row.appendChild(arr);
+      }
+
+      const owners = getOwners(step.owners, currentScenario);
+      const key = `${pi}-${si}`;
+
+      const card = document.createElement('div');
+      card.className = `step ${openStep === key ? 'active ' + c : ''}`;
+      card.onclick = () => toggleDetail(key, step, c);
+      card.innerHTML = `<div class="step-name">${step.name}</div><div style="margin-top:5px;display:flex;gap:3px;flex-wrap:wrap">${owners.map(o => `<span class="step-owner ${ownerClass[o]||'ow-dc'}">${ownerLabels[o]||o}</span>`).join('')}</div>`;
+
+      if (currentScenario === 1 && pi === 6 && si === 0) {
+        card.innerHTML += `<div style="margin-top:4px;font-size:10px;color:#185FA5">+ Paid media</div>`;
+      }
+
+      row.appendChild(card);
+    });
+
+    tl.appendChild(row);
+  });
+
+  const reLabel = document.createElement('div');
+  reLabel.className = 'phase-label';
+  reLabel.textContent = '↻ Loop de regrabación (si aplica)';
+  tl.appendChild(reLabel);
+  const reBranch = document.createElement('div');
+  reBranch.className = 'branch';
+  reBranch.textContent = 'Feedback negativo de cliente → Regrabación → vuelve a Rodaje → RI → Edición → RI en Frame → Ajustes';
+  tl.appendChild(reBranch);
+}
+
+function toggleDetail(key, step, c) {
+  const panel = document.getElementById('detail-panel');
+  if (openStep === key) {
+    openStep = null;
+    panel.classList.remove('show');
+    render();
+    return;
+  }
+  openStep = key;
+  document.getElementById('dp-title').textContent = step.detail.title;
+  let bodyHtml = step.detail.body;
+  if (step.detail.docs && step.detail.docs.length) {
+    bodyHtml += '<br><br><strong>Documentos:</strong><br>' + step.detail.docs.map(d => `<a href="${d.url}" target="_blank">→ ${d.label}</a>`).join('<br>');
+  }
+  document.getElementById('dp-body').innerHTML = bodyHtml;
+  const tagsEl = document.getElementById('dp-tags');
+  tagsEl.innerHTML = (step.detail.tags||[]).map(t => `<span class="dp-tag ${ownerClass[t]||'ow-dc'}">${ownerLabels[t]||t}</span>`).join('');
+  panel.classList.add('show');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
